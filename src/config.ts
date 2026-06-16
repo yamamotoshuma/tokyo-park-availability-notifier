@@ -29,7 +29,7 @@ const DEFAULT_CONFIG: AppConfig = {
     loginUrl: "https://ts-league.com/team/order-made/login.php",
     scheduleUrl: "https://ts-league.com/team/order-made/schedule.php",
     targetSaturdayOccurrences: [1, 3, 5],
-    includeNextMonthWhenRemainingTargetDatesAtMost: 1,
+    includeNextMonthWhenRemainingTargetDatesAtMost: 2,
     includePastDates: false,
     targetAreas: [
       "北区",

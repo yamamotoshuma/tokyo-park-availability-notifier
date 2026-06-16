@@ -72,4 +72,20 @@ describe("buildTargetDates", () => {
 
     expect(targets.map((target) => target.isoDate)).toEqual(["2026-05-16", "2026-05-30"]);
   });
+
+  it("includes next month from the beginning of months without a fifth target Saturday at threshold two", () => {
+    const targets = buildTargetDates({
+      referenceDate: new Date(2026, 5, 1, 12),
+      occurrences: [1, 3, 5],
+      includeNextMonthWhenRemainingTargetDatesAtMost: 2,
+      includePastDates: false,
+    });
+
+    expect(targets.map((target) => target.isoDate)).toEqual([
+      "2026-06-06",
+      "2026-06-20",
+      "2026-07-04",
+      "2026-07-18",
+    ]);
+  });
 });
