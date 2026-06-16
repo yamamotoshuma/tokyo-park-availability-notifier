@@ -2,7 +2,7 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { loadConfig } from "../src/config.js";
+import { loadConfig, loadDiscordSecrets } from "../src/config.js";
 
 const temporaryRoots: string[] = [];
 
@@ -16,6 +16,14 @@ async function loadConfigFrom(config: unknown) {
   await mkdir(join(root, "config"));
   await writeFile(join(root, "config", "availability.config.json"), JSON.stringify(config));
   return loadConfig(root);
+}
+
+async function writeNotificationsSecrets(secrets: unknown) {
+  const root = await mkdtemp(join(tmpdir(), "availability-secrets-"));
+  temporaryRoots.push(root);
+  await mkdir(join(root, "secrets"));
+  await writeFile(join(root, "secrets", "notifications.local.json"), JSON.stringify(secrets));
+  return root;
 }
 
 describe("loadConfig", () => {
@@ -53,5 +61,29 @@ describe("loadConfig", () => {
     expect(config.skytreeLeague.excludeDatesWithOwnTeamActivity).toBe(false);
     expect(config.skytreeLeague.targetAreas).toEqual([]);
     expect(config.skytreeLeague.competitionTypes).toEqual([]);
+  });
+});
+
+describe("loadDiscordSecrets", () => {
+  it("loads a configured Discord webhook", async () => {
+    const root = await writeNotificationsSecrets({
+      discord: {
+        webhookUrl: "https://discord.com/api/webhooks/example",
+      },
+    });
+
+    await expect(loadDiscordSecrets(root)).resolves.toEqual({
+      webhookUrl: "https://discord.com/api/webhooks/example",
+    });
+  });
+
+  it("ignores placeholder Discord webhook settings", async () => {
+    const root = await writeNotificationsSecrets({
+      discord: {
+        webhookUrl: "SET_LOCALLY",
+      },
+    });
+
+    await expect(loadDiscordSecrets(root)).resolves.toBeNull();
   });
 });

@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import type {
   AppConfig,
+  DiscordNotificationSecrets,
   LineNotificationSecrets,
   SkytreeLeagueListingStatus,
   SkytreeLeagueSecrets,
@@ -305,6 +306,28 @@ export async function loadLineSecrets(projectRoot: string): Promise<LineNotifica
     apiUrl: readString(line.apiUrl, "https://api.line.me/v2/bot/message/push"),
     accessToken,
     recipientId,
+  };
+}
+
+export async function loadDiscordSecrets(projectRoot: string): Promise<DiscordNotificationSecrets | null> {
+  const raw = await readJsonIfExists(join(projectRoot, "secrets", "notifications.local.json"));
+  if (!raw) {
+    return null;
+  }
+
+  const notifications = asRecord(raw.notifications ?? raw);
+  const discord = asRecord(notifications.discord ?? raw.discord);
+  if (!("webhookUrl" in discord)) {
+    return null;
+  }
+
+  const webhookUrl = assertString(discord.webhookUrl, "discord.webhookUrl");
+  if (webhookUrl === "SET_LOCALLY") {
+    return null;
+  }
+
+  return {
+    webhookUrl,
   };
 }
 

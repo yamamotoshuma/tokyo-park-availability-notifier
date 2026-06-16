@@ -64,6 +64,10 @@ export interface LineNotificationSecrets {
   recipientId: string;
 }
 
+export interface DiscordNotificationSecrets {
+  webhookUrl: string;
+}
+
 export interface SkytreeLeagueSecrets {
   userId: string;
   password: string;

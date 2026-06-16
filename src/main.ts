@@ -1,7 +1,8 @@
 import { resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { loadConfig, loadLineSecrets, loadSkytreeLeagueSecrets } from "./config.js";
+import { loadConfig, loadDiscordSecrets, loadLineSecrets, loadSkytreeLeagueSecrets } from "./config.js";
 import { buildTargetDates, formatYmd } from "./dateTargets.js";
+import { DiscordNotifier } from "./discordNotifier.js";
 import { LineNotifier } from "./lineNotifier.js";
 import { buildAvailabilityMessage, buildSkytreeLeagueMessage } from "./message.js";
 import { findNewItems, NotifiedStore } from "./notifiedStore.js";
@@ -22,7 +23,7 @@ function isWatchMode(): boolean {
   return process.argv.includes("--watch");
 }
 
-async function sendLineNotification(options: {
+async function sendNotification(options: {
   projectRoot: string;
   config: AppConfig;
   message: string;
@@ -30,21 +31,42 @@ async function sendLineNotification(options: {
   label: string;
 }): Promise<boolean> {
   if (options.config.notifications.dryRun) {
-    console.log("[dry-run] LINE通知は送信しません。");
+    console.log("[dry-run] 通知は送信しません。");
     console.log(options.message);
     return false;
   }
 
+  let sent = false;
   const lineSecrets = await loadLineSecrets(options.projectRoot);
-  if (!lineSecrets) {
-    console.warn("LINE通知設定がないため、通知は送信しません。");
-    console.log(options.message);
-    return false;
+  if (lineSecrets) {
+    try {
+      await new LineNotifier(lineSecrets).send(options.message);
+      console.log(`LINE通知を送信しました: ${options.label} ${options.itemCount}件`);
+      sent = true;
+    } catch (error) {
+      console.error(`LINE通知に失敗しました: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  } else {
+    console.warn("LINE通知設定がないため、LINE通知は送信しません。");
   }
 
-  await new LineNotifier(lineSecrets).send(options.message);
-  console.log(`LINE通知を送信しました: ${options.label} ${options.itemCount}件`);
-  return true;
+  const discordSecrets = await loadDiscordSecrets(options.projectRoot);
+  if (discordSecrets) {
+    try {
+      await new DiscordNotifier(discordSecrets).send(options.message);
+      console.log(`Discord通知を送信しました: ${options.label} ${options.itemCount}件`);
+      sent = true;
+    } catch (error) {
+      console.error(`Discord通知に失敗しました: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  } else {
+    console.warn("Discord通知設定がないため、Discord通知は送信しません。");
+  }
+
+  if (!sent) {
+    console.log(options.message);
+  }
+  return sent;
 }
 
 async function saveDetectedItems<T extends NotifiableItem>(options: {
@@ -94,7 +116,7 @@ async function runTokyoParks(options: {
 
   if (newSlots.length > 0) {
     const message = buildAvailabilityMessage(newSlots);
-    const sent = await sendLineNotification({
+    const sent = await sendNotification({
       projectRoot: options.projectRoot,
       config: options.config,
       message,
@@ -168,7 +190,7 @@ async function runSkytreeLeague(options: {
 
   if (newListings.length > 0) {
     const message = buildSkytreeLeagueMessage(newListings);
-    const sent = await sendLineNotification({
+    const sent = await sendNotification({
       projectRoot: options.projectRoot,
       config: options.config,
       message,
