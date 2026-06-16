@@ -19,20 +19,7 @@ const DEFAULT_CONFIG: AppConfig = {
     includeNextMonthFromDay: 22,
     includePastDates: false,
     excludeStartingAtOrAfter: "19:00",
-    dateSpecificParkSearches: [
-      {
-        isoDate: "2026-07-18",
-        additionalParkNames: [
-          "城北中央公園",
-          "赤塚公園",
-          "光が丘公園",
-          "大泉中央公園",
-          "石神井公園",
-          "舎人公園",
-          "東綾瀬公園",
-        ],
-      },
-    ],
+    dateSpecificParkSearches: [],
     headless: true,
     navigationTimeoutMs: 45_000,
     settleMs: 2_500,
