@@ -1,3 +1,8 @@
+export interface TokyoParksDateSpecificParkSearch {
+  isoDate: string;
+  additionalParkNames: string[];
+}
+
 export interface TokyoParksConfig {
   baseUrl: string;
   purposeValue: string;
@@ -9,6 +14,7 @@ export interface TokyoParksConfig {
   includeNextMonthFromDay: number;
   includePastDates: boolean;
   excludeStartingAtOrAfter: string | null;
+  dateSpecificParkSearches: TokyoParksDateSpecificParkSearch[];
   headless: boolean;
   navigationTimeoutMs: number;
   settleMs: number;

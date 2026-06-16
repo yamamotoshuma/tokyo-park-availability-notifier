@@ -13,6 +13,12 @@ const baseConfig: TokyoParksConfig = {
   includeNextMonthFromDay: 22,
   includePastDates: false,
   excludeStartingAtOrAfter: "19:00",
+  dateSpecificParkSearches: [
+    {
+      isoDate: "2026-07-18",
+      additionalParkNames: ["城北中央公園", "赤塚公園", "舎人公園"],
+    },
+  ],
   headless: true,
   navigationTimeoutMs: 45_000,
   settleMs: 2_500,
@@ -53,5 +59,38 @@ describe("filterAvailabilitySlots", () => {
         .filterAvailabilitySlots(slots, { ...baseConfig, excludeStartingAtOrAfter: null })
         .map((item) => item.startTime),
     ).toEqual(["17:00", "19:00"]);
+  });
+});
+
+describe("searchConfigsForTarget", () => {
+  it("keeps the base park for normal dates", () => {
+    const configs = __privateForTests.searchConfigsForTarget(baseConfig, {
+      ymd: "20260704",
+      isoDate: "2026-07-04",
+      year: 2026,
+      month: 7,
+      day: 4,
+      occurrence: 1,
+    });
+
+    expect(configs.map((config) => [config.parkName, config.parkValue])).toEqual([["浮間公園", "1100"]]);
+  });
+
+  it("adds configured parks only for matching dates", () => {
+    const configs = __privateForTests.searchConfigsForTarget(baseConfig, {
+      ymd: "20260718",
+      isoDate: "2026-07-18",
+      year: 2026,
+      month: 7,
+      day: 18,
+      occurrence: 3,
+    });
+
+    expect(configs.map((config) => [config.parkName, config.parkValue])).toEqual([
+      ["浮間公園", "1100"],
+      ["城北中央公園", null],
+      ["赤塚公園", null],
+      ["舎人公園", null],
+    ]);
   });
 });

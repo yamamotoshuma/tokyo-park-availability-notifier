@@ -23,6 +23,12 @@ describe("loadConfig", () => {
     const config = await loadConfigFrom({
       tokyoParks: {
         excludeStartingAtOrAfter: "9:00",
+        dateSpecificParkSearches: [
+          {
+            isoDate: "2026-07-18",
+            additionalParkNames: ["舎人公園", "城北中央公園"],
+          },
+        ],
       },
       skytreeLeague: {
         excludeStartingAtOrAfter: null,
@@ -35,6 +41,12 @@ describe("loadConfig", () => {
     });
 
     expect(config.tokyoParks.excludeStartingAtOrAfter).toBe("09:00");
+    expect(config.tokyoParks.dateSpecificParkSearches).toEqual([
+      {
+        isoDate: "2026-07-18",
+        additionalParkNames: ["舎人公園", "城北中央公園"],
+      },
+    ]);
     expect(config.skytreeLeague.excludeStartingAtOrAfter).toBeNull();
     expect(config.skytreeLeague.excludedHostTeams).toEqual([]);
     expect(config.skytreeLeague.ownTeamNames).toEqual(["ORDERMADE BASEBALL CLUB"]);

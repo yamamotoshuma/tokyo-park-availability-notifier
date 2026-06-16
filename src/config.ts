@@ -19,6 +19,20 @@ const DEFAULT_CONFIG: AppConfig = {
     includeNextMonthFromDay: 22,
     includePastDates: false,
     excludeStartingAtOrAfter: "19:00",
+    dateSpecificParkSearches: [
+      {
+        isoDate: "2026-07-18",
+        additionalParkNames: [
+          "城北中央公園",
+          "赤塚公園",
+          "光が丘公園",
+          "大泉中央公園",
+          "石神井公園",
+          "舎人公園",
+          "東綾瀬公園",
+        ],
+      },
+    ],
     headless: true,
     navigationTimeoutMs: 45_000,
     settleMs: 2_500,
@@ -133,6 +147,28 @@ function readStringArray(value: unknown, fallback: string[]): string[] {
   return Array.from(new Set(normalized));
 }
 
+function readDateSpecificParkSearches(
+  value: unknown,
+  fallback: AppConfig["tokyoParks"]["dateSpecificParkSearches"],
+): AppConfig["tokyoParks"]["dateSpecificParkSearches"] {
+  if (!Array.isArray(value)) {
+    return fallback;
+  }
+
+  const searches = value
+    .map((entry) => {
+      const record = asRecord(entry);
+      const isoDate = typeof record.isoDate === "string" ? record.isoDate.trim() : "";
+      const additionalParkNames = readStringArray(record.additionalParkNames, []);
+      return isoDate.match(/^\d{4}-\d{2}-\d{2}$/) && additionalParkNames.length > 0
+        ? { isoDate, additionalParkNames }
+        : null;
+    })
+    .filter((entry): entry is AppConfig["tokyoParks"]["dateSpecificParkSearches"][number] => entry !== null);
+
+  return searches;
+}
+
 function readListingStatusArray(value: unknown, fallback: SkytreeLeagueListingStatus[]): SkytreeLeagueListingStatus[] {
   if (!Array.isArray(value)) {
     return fallback;
@@ -188,6 +224,10 @@ export async function loadConfig(projectRoot: string): Promise<AppConfig> {
       excludeStartingAtOrAfter: readNullableTime(
         tokyoParksRaw.excludeStartingAtOrAfter,
         DEFAULT_CONFIG.tokyoParks.excludeStartingAtOrAfter,
+      ),
+      dateSpecificParkSearches: readDateSpecificParkSearches(
+        tokyoParksRaw.dateSpecificParkSearches,
+        DEFAULT_CONFIG.tokyoParks.dateSpecificParkSearches,
       ),
       headless: readBoolean(tokyoParksRaw.headless, DEFAULT_CONFIG.tokyoParks.headless),
       navigationTimeoutMs: readNumber(tokyoParksRaw.navigationTimeoutMs, DEFAULT_CONFIG.tokyoParks.navigationTimeoutMs),

@@ -25,6 +25,26 @@ function slotKey(slot: Omit<AvailabilitySlot, "key">): string {
   return [slot.parkName, slot.facilityName, slot.purposeLabel, slot.ymd, slot.startTime, slot.endTime].join("|");
 }
 
+function searchConfigsForTarget(config: TokyoParksConfig, target: TargetDate): TokyoParksConfig[] {
+  const matchingSearch = config.dateSpecificParkSearches.find((search) => search.isoDate === target.isoDate);
+  const parkNames = [config.parkName, ...(matchingSearch?.additionalParkNames ?? [])];
+  const normalizedParkNames = new Set<string>();
+  const uniqueParkNames = parkNames.filter((parkName) => {
+    const normalized = normalizeText(parkName);
+    if (normalizedParkNames.has(normalized)) {
+      return false;
+    }
+    normalizedParkNames.add(normalized);
+    return true;
+  });
+
+  return uniqueParkNames.map((parkName) => ({
+    ...config,
+    parkName,
+    parkValue: normalizeText(parkName) === normalizeText(config.parkName) ? config.parkValue : null,
+  }));
+}
+
 function filterAvailabilitySlots(slots: AvailabilitySlot[], config: TokyoParksConfig): AvailabilitySlot[] {
   const excludeStartingAtOrAfter = config.excludeStartingAtOrAfter;
   if (!excludeStartingAtOrAfter) {
@@ -215,9 +235,21 @@ export class TokyoParksAvailabilityClient {
 
       const allSlots: AvailabilitySlot[] = [];
       for (const target of targets) {
-        const detectedAt = new Date().toISOString();
-        await openSearchResult(page, this.config, target);
-        allSlots.push(...(await extractAvailabilitySlots(page, this.config, target, detectedAt)));
+        for (const searchConfig of searchConfigsForTarget(this.config, target)) {
+          try {
+            const detectedAt = new Date().toISOString();
+            console.log(`都立公園 検索: ${target.isoDate} ${searchConfig.parkName}`);
+            await openSearchResult(page, searchConfig, target);
+            allSlots.push(...(await extractAvailabilitySlots(page, searchConfig, target, detectedAt)));
+          } catch (error) {
+            if (normalizeText(searchConfig.parkName) === normalizeText(this.config.parkName)) {
+              throw error;
+            }
+            console.warn(
+              `都立公園 追加公園検索をスキップしました: ${target.isoDate} ${searchConfig.parkName} / ${String(error)}`,
+            );
+          }
+        }
       }
 
       return filterAvailabilitySlots(allSlots, this.config).sort((left, right) =>
@@ -242,6 +274,7 @@ export const __privateForTests = {
   formatTimeFromDigits,
   addHours,
   slotKey,
+  searchConfigsForTarget,
   filterAvailabilitySlots,
   weekdays: JP_WEEKDAYS,
 };
