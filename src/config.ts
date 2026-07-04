@@ -3,7 +3,6 @@ import { join, resolve } from "node:path";
 import type {
   AppConfig,
   DiscordNotificationSecrets,
-  LineNotificationSecrets,
   SkytreeLeagueListingStatus,
   SkytreeLeagueSecrets,
 } from "./types.js";
@@ -282,31 +281,6 @@ function assertString(value: unknown, field: string): string {
     throw new ConfigError(`notifications.local.json: missing string field "${field}"`);
   }
   return value.trim();
-}
-
-export async function loadLineSecrets(projectRoot: string): Promise<LineNotificationSecrets | null> {
-  const raw = await readJsonIfExists(join(projectRoot, "secrets", "notifications.local.json"));
-  if (!raw) {
-    return null;
-  }
-
-  const notifications = asRecord(raw.notifications ?? raw);
-  const line = asRecord(notifications.line ?? notifications);
-  if (!("accessToken" in line) && !("recipientId" in line)) {
-    return null;
-  }
-
-  const accessToken = assertString(line.accessToken, "line.accessToken");
-  const recipientId = assertString(line.recipientId, "line.recipientId");
-  if (accessToken === "SET_LOCALLY" || recipientId === "SET_LOCALLY") {
-    return null;
-  }
-
-  return {
-    apiUrl: readString(line.apiUrl, "https://api.line.me/v2/bot/message/push"),
-    accessToken,
-    recipientId,
-  };
 }
 
 export async function loadDiscordSecrets(projectRoot: string): Promise<DiscordNotificationSecrets | null> {

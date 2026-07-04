@@ -1,6 +1,6 @@
 # Tokyo Park Availability Notifier
 
-都立公園スポーツレクリエーション予約システムの空き状況検索と、東京スカイツリーグの対戦募集検索を定期実行し、対象が見つかったら LINE に通知するバッチです。
+都立公園スポーツレクリエーション予約システムの空き状況検索と、東京スカイツリーグの対戦募集検索を定期実行し、対象が見つかったら Discord に通知するバッチです。
 
 予約・申込操作は行いません。検索結果を読み取り、通知だけを送ります。
 
@@ -42,14 +42,12 @@ cp config/availability.config.json.example config/availability.config.json
 cp secrets/notifications.local.json.example secrets/notifications.local.json
 ```
 
-`secrets/notifications.local.json` に LINE Bot のアクセストークンと通知先 ID を設定します。
+`secrets/notifications.local.json` に Discord webhook URL とスカイツリーグの認証情報を設定します。
 
 ```json
 {
-  "line": {
-    "apiUrl": "https://api.line.me/v2/bot/message/push",
-    "accessToken": "SET_LOCALLY",
-    "recipientId": "SET_LOCALLY"
+  "discord": {
+    "webhookUrl": "SET_LOCALLY"
   },
   "skytreeLeague": {
     "userId": "SET_LOCALLY",
@@ -106,4 +104,4 @@ cron や systemd timer で `npm start` を1時間ごとに起動しても運用�
 
 ## Dry Run
 
-LINE送信せずに結果だけ確認したい場合は、`config/availability.config.json` の `notifications.dryRun` を `true` にしてください。
+Discord送信せずに結果だけ確認したい場合は、`config/availability.config.json` の `notifications.dryRun` を `true` にしてください。
