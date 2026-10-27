@@ -78,7 +78,8 @@ npm run watch
 CHECK_INTERVAL_MINUTES=30 npm run watch
 ```
 
-cron や systemd timer で `npm start` を1時間ごとに起動しても運用できます。
+cron や systemd timer で `npm start` を約20分ごとに起動して運用できます。
+実行が重複しないよう、次回起動までに処理が完了することをログで確認してください。
 
 ## Duplicate Prevention
 
