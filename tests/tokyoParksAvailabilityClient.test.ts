@@ -13,6 +13,7 @@ const baseConfig: TokyoParksConfig = {
   includeNextMonthFromDay: 22,
   includePastDates: false,
   excludeStartingAtOrAfter: "19:00",
+  additionalParkNames: ["城北中央公園", "赤塚公園"],
   dateSpecificParkSearches: [
     {
       isoDate: "2026-07-18",
@@ -73,7 +74,11 @@ describe("searchConfigsForTarget", () => {
       occurrence: 1,
     });
 
-    expect(configs.map((config) => [config.parkName, config.parkValue])).toEqual([["浮間公園", "1100"]]);
+    expect(configs.map((config) => [config.parkName, config.parkValue])).toEqual([
+      ["浮間公園", "1100"],
+      ["城北中央公園", null],
+      ["赤塚公園", null],
+    ]);
   });
 
   it("adds configured parks only for matching dates", () => {

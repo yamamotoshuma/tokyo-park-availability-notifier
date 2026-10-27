@@ -27,7 +27,11 @@ function slotKey(slot: Omit<AvailabilitySlot, "key">): string {
 
 function searchConfigsForTarget(config: TokyoParksConfig, target: TargetDate): TokyoParksConfig[] {
   const matchingSearch = config.dateSpecificParkSearches.find((search) => search.isoDate === target.isoDate);
-  const parkNames = [config.parkName, ...(matchingSearch?.additionalParkNames ?? [])];
+  const parkNames = [
+    config.parkName,
+    ...config.additionalParkNames,
+    ...(matchingSearch?.additionalParkNames ?? []),
+  ];
   const normalizedParkNames = new Set<string>();
   const uniqueParkNames = parkNames.filter((parkName) => {
     const normalized = normalizeText(parkName);

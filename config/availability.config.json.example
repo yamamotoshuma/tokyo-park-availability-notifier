@@ -10,6 +10,14 @@
     "includeNextMonthFromDay": 22,
     "includePastDates": false,
     "excludeStartingAtOrAfter": "19:00",
+    "additionalParkNames": [
+      "城北中央公園",
+      "赤塚公園",
+      "光が丘公園",
+      "石神井公園Ａ",
+      "石神井公園Ｂ",
+      "大泉中央公園"
+    ],
     "headless": true,
     "navigationTimeoutMs": 45000,
     "settleMs": 2500

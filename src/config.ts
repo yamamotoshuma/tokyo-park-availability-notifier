@@ -19,6 +19,14 @@ const DEFAULT_CONFIG: AppConfig = {
     includeNextMonthFromDay: 22,
     includePastDates: false,
     excludeStartingAtOrAfter: "19:00",
+    additionalParkNames: [
+      "城北中央公園",
+      "赤塚公園",
+      "光が丘公園",
+      "石神井公園Ａ",
+      "石神井公園Ｂ",
+      "大泉中央公園",
+    ],
     dateSpecificParkSearches: [],
     headless: true,
     navigationTimeoutMs: 45_000,
@@ -211,6 +219,10 @@ export async function loadConfig(projectRoot: string): Promise<AppConfig> {
       excludeStartingAtOrAfter: readNullableTime(
         tokyoParksRaw.excludeStartingAtOrAfter,
         DEFAULT_CONFIG.tokyoParks.excludeStartingAtOrAfter,
+      ),
+      additionalParkNames: readStringArray(
+        tokyoParksRaw.additionalParkNames,
+        DEFAULT_CONFIG.tokyoParks.additionalParkNames,
       ),
       dateSpecificParkSearches: readDateSpecificParkSearches(
         tokyoParksRaw.dateSpecificParkSearches,

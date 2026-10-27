@@ -31,6 +31,7 @@ describe("loadConfig", () => {
     const config = await loadConfigFrom({
       tokyoParks: {
         excludeStartingAtOrAfter: "9:00",
+        additionalParkNames: ["城北中央公園", "赤塚公園", "城北中央公園"],
         dateSpecificParkSearches: [
           {
             isoDate: "2026-07-18",
@@ -49,6 +50,7 @@ describe("loadConfig", () => {
     });
 
     expect(config.tokyoParks.excludeStartingAtOrAfter).toBe("09:00");
+    expect(config.tokyoParks.additionalParkNames).toEqual(["城北中央公園", "赤塚公園"]);
     expect(config.tokyoParks.dateSpecificParkSearches).toEqual([
       {
         isoDate: "2026-07-18",

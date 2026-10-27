@@ -13,7 +13,7 @@ function groupByDate(slots: AvailabilitySlot[]): Map<string, AvailabilitySlot[]>
 
 export function buildAvailabilityMessage(slots: AvailabilitySlot[]): string {
   const grouped = groupByDate(slots);
-  const lines = ["【都立公園 空き検知】浮間公園に空きがあります"];
+  const lines = ["【都立公園 空き検知】対象公園に空きがあります"];
 
   for (const [date, dateSlots] of grouped) {
     const first = dateSlots[0];
