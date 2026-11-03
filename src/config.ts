@@ -32,6 +32,24 @@ const DEFAULT_CONFIG: AppConfig = {
     navigationTimeoutMs: 45_000,
     settleMs: 2_500,
   },
+  itabashi: {
+    enabled: true,
+    baseUrl: "https://www.itabashi-shisetsu-yoyaku.jp/eshisetsu/menu/Welcome.cgi",
+    facilityTypeLabel: "野球場",
+    facilityGroupLabel: "野球場（小豆沢、城北、戸田一般）",
+    facilityName: "小豆沢野球場",
+    purposeLabel: "野球",
+    targetSaturdayOccurrences: [1, 3, 5],
+    includePastDates: false,
+    bookingReleaseMonthsBefore: 2,
+    bookingReleaseDay: 5,
+    januaryBookingReleaseDay: 6,
+    bookingReleaseHour: 9,
+    excludeStartingAtOrAfter: "19:00",
+    headless: true,
+    navigationTimeoutMs: 45_000,
+    settleMs: 1_000,
+  },
   skytreeLeague: {
     enabled: true,
     loginUrl: "https://ts-league.com/team/order-made/login.php",
@@ -195,6 +213,7 @@ export async function loadConfig(projectRoot: string): Promise<AppConfig> {
   const raw = (await readJsonIfExists(configPath)) ?? {};
 
   const tokyoParksRaw = asRecord(raw.tokyoParks);
+  const itabashiRaw = asRecord(raw.itabashi);
   const skytreeLeagueRaw = asRecord(raw.skytreeLeague);
   const storageRaw = asRecord(raw.storage);
   const notificationsRaw = asRecord(raw.notifications);
@@ -231,6 +250,42 @@ export async function loadConfig(projectRoot: string): Promise<AppConfig> {
       headless: readBoolean(tokyoParksRaw.headless, DEFAULT_CONFIG.tokyoParks.headless),
       navigationTimeoutMs: readNumber(tokyoParksRaw.navigationTimeoutMs, DEFAULT_CONFIG.tokyoParks.navigationTimeoutMs),
       settleMs: readNumber(tokyoParksRaw.settleMs, DEFAULT_CONFIG.tokyoParks.settleMs),
+    },
+    itabashi: {
+      enabled: readBoolean(itabashiRaw.enabled, DEFAULT_CONFIG.itabashi.enabled),
+      baseUrl: readString(itabashiRaw.baseUrl, DEFAULT_CONFIG.itabashi.baseUrl),
+      facilityTypeLabel: readString(itabashiRaw.facilityTypeLabel, DEFAULT_CONFIG.itabashi.facilityTypeLabel),
+      facilityGroupLabel: readString(itabashiRaw.facilityGroupLabel, DEFAULT_CONFIG.itabashi.facilityGroupLabel),
+      facilityName: readString(itabashiRaw.facilityName, DEFAULT_CONFIG.itabashi.facilityName),
+      purposeLabel: readString(itabashiRaw.purposeLabel, DEFAULT_CONFIG.itabashi.purposeLabel),
+      targetSaturdayOccurrences: readNumberArray(
+        itabashiRaw.targetSaturdayOccurrences,
+        DEFAULT_CONFIG.itabashi.targetSaturdayOccurrences,
+      ),
+      includePastDates: readBoolean(itabashiRaw.includePastDates, DEFAULT_CONFIG.itabashi.includePastDates),
+      bookingReleaseMonthsBefore: readNumber(
+        itabashiRaw.bookingReleaseMonthsBefore,
+        DEFAULT_CONFIG.itabashi.bookingReleaseMonthsBefore,
+      ),
+      bookingReleaseDay: readNumber(itabashiRaw.bookingReleaseDay, DEFAULT_CONFIG.itabashi.bookingReleaseDay),
+      januaryBookingReleaseDay: readNumber(
+        itabashiRaw.januaryBookingReleaseDay,
+        DEFAULT_CONFIG.itabashi.januaryBookingReleaseDay,
+      ),
+      bookingReleaseHour: readNumber(
+        itabashiRaw.bookingReleaseHour,
+        DEFAULT_CONFIG.itabashi.bookingReleaseHour,
+      ),
+      excludeStartingAtOrAfter: readNullableTime(
+        itabashiRaw.excludeStartingAtOrAfter,
+        DEFAULT_CONFIG.itabashi.excludeStartingAtOrAfter,
+      ),
+      headless: readBoolean(itabashiRaw.headless, DEFAULT_CONFIG.itabashi.headless),
+      navigationTimeoutMs: readNumber(
+        itabashiRaw.navigationTimeoutMs,
+        DEFAULT_CONFIG.itabashi.navigationTimeoutMs,
+      ),
+      settleMs: readNumber(itabashiRaw.settleMs, DEFAULT_CONFIG.itabashi.settleMs),
     },
     skytreeLeague: {
       enabled: readBoolean(skytreeLeagueRaw.enabled, DEFAULT_CONFIG.skytreeLeague.enabled),

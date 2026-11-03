@@ -3,7 +3,9 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { loadConfig, loadDiscordSecrets, loadSkytreeLeagueSecrets } from "./config.js";
 import { buildTargetDates, formatYmd } from "./dateTargets.js";
 import { DiscordNotifier } from "./discordNotifier.js";
-import { buildAvailabilityMessage, buildSkytreeLeagueMessage } from "./message.js";
+import { ItabashiAvailabilityClient } from "./itabashiAvailabilityClient.js";
+import { buildItabashiTargetDates } from "./itabashiDateTargets.js";
+import { buildAvailabilityMessage, buildItabashiAvailabilityMessage, buildSkytreeLeagueMessage } from "./message.js";
 import { findNewItems, NotifiedStore } from "./notifiedStore.js";
 import { SkytreeLeagueClient } from "./skytreeLeagueClient.js";
 import { TokyoParksAvailabilityClient } from "./tokyoParksAvailabilityClient.js";
@@ -122,6 +124,62 @@ async function runTokyoParks(options: {
   });
 }
 
+async function runItabashi(options: {
+  projectRoot: string;
+  config: AppConfig;
+  store: NotifiedStore;
+  now: Date;
+  runAt: string;
+  minYmdToKeep: string;
+  excludedYmds: string[];
+}): Promise<void> {
+  if (!options.config.itabashi.enabled) {
+    return;
+  }
+
+  const excludedYmds = new Set(options.excludedYmds);
+  const baseTargets = buildItabashiTargetDates({ referenceDate: options.now, config: options.config.itabashi });
+  const excludedTargetYmds = baseTargets.filter((target) => excludedYmds.has(target.ymd)).map((target) => target.ymd);
+  const targets = baseTargets.filter((target) => !excludedYmds.has(target.ymd));
+
+  if (excludedTargetYmds.length > 0) {
+    console.log(`板橋区 小豆沢野球場 自チーム関与日のため通知対象外: ${excludedTargetYmds.join(", ")}`);
+  }
+  if (targets.length === 0) {
+    console.log("板橋区 小豆沢野球場の検索対象日がありません。");
+    return;
+  }
+
+  console.log(`板橋区 小豆沢野球場 検索対象: ${targets.map((target) => target.isoDate).join(", ")}`);
+  const state = await options.store.get();
+  const slots = await new ItabashiAvailabilityClient(options.config.itabashi).search(targets);
+  const newSlots = findNewItems(slots, state);
+  let notifiedNewSlots = newSlots;
+
+  if (newSlots.length > 0) {
+    const sent = await sendNotification({
+      projectRoot: options.projectRoot,
+      config: options.config,
+      message: buildItabashiAvailabilityMessage(newSlots),
+      itemCount: newSlots.length,
+      label: "板橋区 小豆沢野球場",
+    });
+    if (!sent) {
+      notifiedNewSlots = [];
+    }
+  } else {
+    console.log(`板橋区 小豆沢野球場の新規通知対象はありません。検出空き: ${slots.length}件`);
+  }
+
+  await saveDetectedItems({
+    store: options.store,
+    items: slots,
+    notifiedNewItems: notifiedNewSlots,
+    runAt: options.runAt,
+    minYmdToKeep: options.minYmdToKeep,
+  });
+}
+
 async function runSkytreeLeague(options: {
   projectRoot: string;
   config: AppConfig;
@@ -221,18 +279,39 @@ async function runOnce(projectRoot: string): Promise<void> {
     console.error(`スカイツリーグ検索に失敗しました。都立公園検索は継続します: ${String(error)}`);
   }
 
-  await runTokyoParks({
-    projectRoot,
-    config,
-    store,
-    now,
-    runAt,
-    minYmdToKeep,
-    excludedYmds: ownTeamOccupiedYmds,
-  });
+  const errors: unknown[] = skytreeLeagueError ? [skytreeLeagueError] : [];
+  try {
+    await runTokyoParks({
+      projectRoot,
+      config,
+      store,
+      now,
+      runAt,
+      minYmdToKeep,
+      excludedYmds: ownTeamOccupiedYmds,
+    });
+  } catch (error) {
+    errors.push(error);
+    console.error(`都立公園検索に失敗しました。板橋区検索は継続します: ${String(error)}`);
+  }
 
-  if (skytreeLeagueError) {
-    throw skytreeLeagueError;
+  try {
+    await runItabashi({
+      projectRoot,
+      config,
+      store,
+      now,
+      runAt,
+      minYmdToKeep,
+      excludedYmds: ownTeamOccupiedYmds,
+    });
+  } catch (error) {
+    errors.push(error);
+    console.error(`板橋区 小豆沢野球場検索に失敗しました: ${String(error)}`);
+  }
+
+  if (errors.length > 0) {
+    throw new AggregateError(errors, "一部の検索処理に失敗しました");
   }
 }
 

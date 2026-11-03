@@ -21,6 +21,25 @@ export interface TokyoParksConfig {
   settleMs: number;
 }
 
+export interface ItabashiConfig {
+  enabled: boolean;
+  baseUrl: string;
+  facilityTypeLabel: string;
+  facilityGroupLabel: string;
+  facilityName: string;
+  purposeLabel: string;
+  targetSaturdayOccurrences: number[];
+  includePastDates: boolean;
+  bookingReleaseMonthsBefore: number;
+  bookingReleaseDay: number;
+  januaryBookingReleaseDay: number;
+  bookingReleaseHour: number;
+  excludeStartingAtOrAfter: string | null;
+  headless: boolean;
+  navigationTimeoutMs: number;
+  settleMs: number;
+}
+
 export type SkytreeLeagueListingStatus = "openWithGround" | "openWithoutGround";
 
 export interface SkytreeLeagueConfig {
@@ -54,6 +73,7 @@ export interface NotificationConfig {
 
 export interface AppConfig {
   tokyoParks: TokyoParksConfig;
+  itabashi: ItabashiConfig;
   skytreeLeague: SkytreeLeagueConfig;
   storage: StorageConfig;
   notifications: NotificationConfig;

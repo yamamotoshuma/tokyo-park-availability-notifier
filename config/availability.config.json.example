@@ -22,6 +22,24 @@
     "navigationTimeoutMs": 45000,
     "settleMs": 2500
   },
+  "itabashi": {
+    "enabled": true,
+    "baseUrl": "https://www.itabashi-shisetsu-yoyaku.jp/eshisetsu/menu/Welcome.cgi",
+    "facilityTypeLabel": "野球場",
+    "facilityGroupLabel": "野球場（小豆沢、城北、戸田一般）",
+    "facilityName": "小豆沢野球場",
+    "purposeLabel": "野球",
+    "targetSaturdayOccurrences": [1, 3, 5],
+    "includePastDates": false,
+    "bookingReleaseMonthsBefore": 2,
+    "bookingReleaseDay": 5,
+    "januaryBookingReleaseDay": 6,
+    "bookingReleaseHour": 9,
+    "excludeStartingAtOrAfter": "19:00",
+    "headless": true,
+    "navigationTimeoutMs": 45000,
+    "settleMs": 1000
+  },
   "skytreeLeague": {
     "enabled": true,
     "loginUrl": "https://ts-league.com/team/order-made/login.php",

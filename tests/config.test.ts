@@ -39,6 +39,11 @@ describe("loadConfig", () => {
           },
         ],
       },
+      itabashi: {
+        enabled: false,
+        excludeStartingAtOrAfter: "9:00",
+        bookingReleaseHour: 8,
+      },
       skytreeLeague: {
         excludeStartingAtOrAfter: null,
         excludedHostTeams: [],
@@ -57,6 +62,9 @@ describe("loadConfig", () => {
         additionalParkNames: ["舎人公園", "城北中央公園"],
       },
     ]);
+    expect(config.itabashi.enabled).toBe(false);
+    expect(config.itabashi.excludeStartingAtOrAfter).toBe("09:00");
+    expect(config.itabashi.bookingReleaseHour).toBe(8);
     expect(config.skytreeLeague.excludeStartingAtOrAfter).toBeNull();
     expect(config.skytreeLeague.excludedHostTeams).toEqual([]);
     expect(config.skytreeLeague.ownTeamNames).toEqual(["ORDERMADE BASEBALL CLUB"]);

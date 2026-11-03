@@ -30,6 +30,26 @@ export function buildAvailabilityMessage(slots: AvailabilitySlot[]): string {
   return lines.join("\n");
 }
 
+export function buildItabashiAvailabilityMessage(slots: AvailabilitySlot[]): string {
+  const grouped = groupByDate(slots);
+  const lines = ["【板橋区 空き検知】小豆沢野球場に空きがあります"];
+
+  for (const [date, dateSlots] of grouped) {
+    const first = dateSlots[0];
+    lines.push("");
+    lines.push(`${date}(${first?.weekday ?? ""}) 小豆沢野球場`);
+    for (const slot of dateSlots.sort((left, right) =>
+      `${left.startTime}${left.facilityName}`.localeCompare(`${right.startTime}${right.facilityName}`),
+    )) {
+      lines.push(`- ${slot.startTime}-${slot.endTime} ${slot.facilityName}`);
+    }
+  }
+
+  lines.push("");
+  lines.push("予約する場合は板橋区公共施設予約システム（ITA-リザーブ）から手動で確認してください。");
+  return lines.join("\n");
+}
+
 function groupListingsByDate(listings: SkytreeLeagueMatchListing[]): Map<string, SkytreeLeagueMatchListing[]> {
   const grouped = new Map<string, SkytreeLeagueMatchListing[]>();
   for (const listing of listings) {
