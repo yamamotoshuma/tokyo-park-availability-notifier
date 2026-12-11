@@ -82,6 +82,7 @@
   "notifications": {
     "dryRun": false,
     "focusedParkSearchDate": "",
+    "focusedParkSearchUntil": "",
     "privateParkLatestEndTime": null
   }
 }

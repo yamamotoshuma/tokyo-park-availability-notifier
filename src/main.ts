@@ -69,7 +69,7 @@ async function saveDetectedItems<T extends NotifiableItem>(options: {
 function selectSlots<T extends AvailabilitySlot>(
   slots: T[], config: AppConfig, now: Date, focusedDate?: string,
 ): T[] {
-  const window = config.notifications.focusedParkSearchDate;
+  const window = activeFocusedDate(config, now);
   if (!window) return focusedDate ? [] : slots;
   const cutoff = config.notifications.privateParkLatestEndTime ?? "17:00";
   const currentTime = new Intl.DateTimeFormat("en-GB", {
@@ -77,8 +77,31 @@ function selectSlots<T extends AvailabilitySlot>(
   }).format(now);
   return slots.filter((slot) => {
     const inWindow = slot.date === window && slot.endTime <= cutoff;
-    return focusedDate ? inWindow && slot.startTime >= currentTime : !inWindow;
+    return focusedDate ? inWindow && (slot.date !== jstDate(now) || slot.startTime >= currentTime) : !inWindow;
   });
+}
+
+function jstDate(now: Date): string {
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" }).format(now);
+}
+
+function activeFocusedDate(config: AppConfig, now: Date): string | undefined {
+  const target = config.notifications.focusedParkSearchDate;
+  const until = config.notifications.focusedParkSearchUntil;
+  if (until) return now.getTime() < Date.parse(until) ? target : undefined;
+  return target === jstDate(now) ? target : undefined;
+}
+
+async function getParkNotificationState(options: {
+  projectRoot: string; config: AppConfig; store: NotifiedStore; focusedDate?: string;
+}) {
+  const state = await options.store.get();
+  const date = options.config.notifications.focusedParkSearchDate;
+  if (!options.focusedDate && date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    const focused = await NotifiedStore.fromProjectRoot(options.projectRoot, `data/focused-parks-${date}.json`).get();
+    return { ...state, notified: [...state.notified, ...focused.notified] };
+  }
+  return state;
 }
 
 async function runTokyoParks(options: {
@@ -114,7 +137,7 @@ async function runTokyoParks(options: {
   }
 
   console.log(`都立公園 検索対象: ${targets.map((target) => target.isoDate).join(", ")}`);
-  const state = await options.store.get();
+  const state = await getParkNotificationState(options);
   const client = new TokyoParksAvailabilityClient(options.config.tokyoParks);
   const slots = selectSlots(await client.search(targets), options.config, options.now, options.focusedDate);
   const newSlots = findNewItems(slots, state);
@@ -177,7 +200,7 @@ async function runItabashi(options: {
     return;
   }
 
-  const state = await options.store.get();
+  const state = await getParkNotificationState(options);
   const itabashi = options.config.itabashi;
   const targetsByFacility = new Map<string, { facilityName: string; facilityGroupLabel: string; dates: typeof targets }>();
   for (const target of targets) {
@@ -372,11 +395,11 @@ async function runOnce(projectRoot: string): Promise<void> {
 async function runFocusedSearch(projectRoot: string, date: string): Promise<void> {
   const config = await loadConfig(projectRoot);
   const now = new Date();
-  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" }).format(now);
   const hour = Number(new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Tokyo", hour: "2-digit", hourCycle: "h23",
   }).format(now));
-  if (date !== today || hour < 7 || hour >= 17 || config.notifications.focusedParkSearchDate !== date) return;
+  if (activeFocusedDate(config, now) !== date) return;
+  if (!config.notifications.focusedParkSearchUntil && (hour < 7 || hour >= 17)) return;
   const options = {
     projectRoot, config, now, runAt: now.toISOString(), minYmdToKeep: date.replaceAll("-", ""),
     store: NotifiedStore.fromProjectRoot(projectRoot, `data/focused-parks-${date}.json`),

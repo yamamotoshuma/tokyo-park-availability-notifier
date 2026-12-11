@@ -76,6 +76,7 @@ export interface NotificationConfig {
   dryRun: boolean;
   privateParkLatestEndTime?: string | null;
   focusedParkSearchDate?: string;
+  focusedParkSearchUntil?: string;
 }
 
 export interface AppConfig {
