@@ -360,6 +360,7 @@ export async function loadConfig(projectRoot: string): Promise<AppConfig> {
     notifications: {
       dryRun: readBoolean(notificationsRaw.dryRun, DEFAULT_CONFIG.notifications.dryRun),
       privateParkLatestEndTime: readNullableTime(notificationsRaw.privateParkLatestEndTime, null),
+      focusedParkSearchDate: readString(notificationsRaw.focusedParkSearchDate, ""),
     },
   };
 }

@@ -57,6 +57,8 @@ cp secrets/notifications.local.json.example secrets/notifications.local.json
 
 板橋区の臨時検索日は `itabashi.extraSearchDates`、日別の主施設は `itabashi.facilityByDate`、同日の追加施設は `itabashi.additionalFacilitiesByDate` に設定します。追加施設は施設選択画面の `facilityName` と `facilityGroupLabel` の組で指定します。
 
+臨時の個人通知は、対象日を両方の検索対象に入れた上で `notifications.focusedParkSearchDate` に設定し、`npm start -- --focused-park-search=YYYY-MM-DD` をスケジューラーから起動します。日本時間の対象日7:00から17:00前だけ動作し、通常バッチは対象日の指定終了時刻までの枠を通知しません。臨時検索の通知履歴は日付ごとに別ファイルへ保存します。
+
 通常の土曜以外も都立公園だけ定期検索したい場合は、`tokyoParks.extraSearchDates` に `YYYY-MM-DD` 形式の日付を追加します。過去日は無視します。
 通知や履歴更新なしで都立公園だけをその場で確認するには、ビルド後に `npm start -- --tokyo-parks-search=YYYY-MM-DD` を実行します。
 

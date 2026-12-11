@@ -10,7 +10,7 @@ import { findNewItems, NotifiedStore } from "./notifiedStore.js";
 import { groupParkNotifications } from "./notificationRouting.js";
 import { SkytreeLeagueClient } from "./skytreeLeagueClient.js";
 import { TokyoParksAvailabilityClient } from "./tokyoParksAvailabilityClient.js";
-import type { AppConfig, NotifiableItem } from "./types.js";
+import type { AppConfig, AvailabilitySlot, NotifiableItem } from "./types.js";
 
 const DEFAULT_INTERVAL_MINUTES = 60;
 
@@ -66,6 +66,21 @@ async function saveDetectedItems<T extends NotifiableItem>(options: {
   await options.store.saveRun(options.items, options.notifiedNewItems, options.runAt, options.minYmdToKeep);
 }
 
+function selectSlots<T extends AvailabilitySlot>(
+  slots: T[], config: AppConfig, now: Date, focusedDate?: string,
+): T[] {
+  const window = config.notifications.focusedParkSearchDate;
+  if (!window) return focusedDate ? [] : slots;
+  const cutoff = config.notifications.privateParkLatestEndTime ?? "17:00";
+  const currentTime = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).format(now);
+  return slots.filter((slot) => {
+    const inWindow = slot.date === window && slot.endTime <= cutoff;
+    return focusedDate ? inWindow && slot.startTime >= currentTime : !inWindow;
+  });
+}
+
 async function runTokyoParks(options: {
   projectRoot: string;
   config: AppConfig;
@@ -74,6 +89,7 @@ async function runTokyoParks(options: {
   runAt: string;
   minYmdToKeep: string;
   excludedYmds: string[];
+  focusedDate?: string;
 }): Promise<void> {
   const excludedYmds = new Set(options.excludedYmds);
   const regularTargets = buildTargetDates({
@@ -84,7 +100,9 @@ async function runTokyoParks(options: {
   });
   const baseTargets = addExtraSearchDates(regularTargets, options.config.tokyoParks.extraSearchDates, formatIsoDate(options.now));
   const excludedTargetYmds = baseTargets.filter((target) => excludedYmds.has(target.ymd)).map((target) => target.ymd);
-  const targets = baseTargets.filter((target) => !excludedYmds.has(target.ymd));
+  const targets = baseTargets.filter((target) =>
+    !excludedYmds.has(target.ymd) && (!options.focusedDate || target.isoDate === options.focusedDate),
+  );
 
   if (excludedTargetYmds.length > 0) {
     console.log(`都立公園 自チーム関与日のため通知対象外: ${excludedTargetYmds.join(", ")}`);
@@ -98,7 +116,7 @@ async function runTokyoParks(options: {
   console.log(`都立公園 検索対象: ${targets.map((target) => target.isoDate).join(", ")}`);
   const state = await options.store.get();
   const client = new TokyoParksAvailabilityClient(options.config.tokyoParks);
-  const slots = await client.search(targets);
+  const slots = selectSlots(await client.search(targets), options.config, options.now, options.focusedDate);
   const newSlots = findNewItems(slots, state);
   const notifiedNewSlots: typeof newSlots = [];
 
@@ -111,7 +129,7 @@ async function runTokyoParks(options: {
       message: buildAvailabilityMessage(items, options.config.tokyoParks.baseUrl),
       itemCount: items.length,
       label: "都立公園",
-      destination,
+      destination: options.focusedDate ? "discordTokyoParks" : destination,
     });
     if (sent) {
       notifiedNewSlots.push(...items);
@@ -138,6 +156,7 @@ async function runItabashi(options: {
   runAt: string;
   minYmdToKeep: string;
   excludedYmds: string[];
+  focusedDate?: string;
 }): Promise<void> {
   if (!options.config.itabashi.enabled) {
     return;
@@ -146,7 +165,9 @@ async function runItabashi(options: {
   const excludedYmds = new Set(options.excludedYmds);
   const baseTargets = buildItabashiTargetDates({ referenceDate: options.now, config: options.config.itabashi });
   const excludedTargetYmds = baseTargets.filter((target) => excludedYmds.has(target.ymd)).map((target) => target.ymd);
-  const targets = baseTargets.filter((target) => !excludedYmds.has(target.ymd));
+  const targets = baseTargets.filter((target) =>
+    !excludedYmds.has(target.ymd) && (!options.focusedDate || target.isoDate === options.focusedDate),
+  );
 
   if (excludedTargetYmds.length > 0) {
     console.log(`板橋区 自チーム関与日のため通知対象外: ${excludedTargetYmds.join(", ")}`);
@@ -175,7 +196,10 @@ async function runItabashi(options: {
   const errors = [];
   for (const { facilityName, facilityGroupLabel, dates } of targetsByFacility.values()) {
     try {
-      slots.push(...await new ItabashiAvailabilityClient({ ...itabashi, facilityName, facilityGroupLabel }).search(dates));
+      slots.push(...selectSlots(
+        await new ItabashiAvailabilityClient({ ...itabashi, facilityName, facilityGroupLabel }).search(dates),
+        options.config, options.now, options.focusedDate,
+      ));
     } catch (error) {
       errors.push(error);
     }
@@ -192,7 +216,7 @@ async function runItabashi(options: {
       message: buildItabashiAvailabilityMessage(items),
       itemCount: items.length,
       label: "板橋区",
-      destination,
+      destination: options.focusedDate ? "discordTokyoParks" : destination,
     });
     if (sent) notifiedNewSlots.push(...items);
   }
@@ -345,8 +369,37 @@ async function runOnce(projectRoot: string): Promise<void> {
   }
 }
 
+async function runFocusedSearch(projectRoot: string, date: string): Promise<void> {
+  const config = await loadConfig(projectRoot);
+  const now = new Date();
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" }).format(now);
+  const hour = Number(new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Tokyo", hour: "2-digit", hourCycle: "h23",
+  }).format(now));
+  if (date !== today || hour < 7 || hour >= 17 || config.notifications.focusedParkSearchDate !== date) return;
+  const options = {
+    projectRoot, config, now, runAt: now.toISOString(), minYmdToKeep: date.replaceAll("-", ""),
+    store: NotifiedStore.fromProjectRoot(projectRoot, `data/focused-parks-${date}.json`),
+    excludedYmds: [], focusedDate: date,
+  };
+  const errors: unknown[] = [];
+  for (const search of [runTokyoParks, runItabashi]) {
+    try {
+      await search(options);
+    } catch (error) {
+      errors.push(error);
+    }
+  }
+  if (errors.length) throw new AggregateError(errors, "一部の臨時検索に失敗しました");
+}
+
 async function main(): Promise<void> {
   const projectRoot = resolve(process.cwd());
+  const focusArg = process.argv.find((arg) => arg.startsWith("--focused-park-search="));
+  if (focusArg !== undefined) {
+    await runFocusedSearch(projectRoot, focusArg.slice("--focused-park-search=".length));
+    return;
+  }
   const searchArg = process.argv.find((arg) => arg.startsWith("--tokyo-parks-search="));
   if (searchArg !== undefined) {
     const config = await loadConfig(projectRoot);
