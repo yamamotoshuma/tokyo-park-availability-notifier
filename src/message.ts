@@ -33,12 +33,12 @@ export function buildAvailabilityMessage(slots: AvailabilitySlot[], bookingUrl: 
 
 export function buildItabashiAvailabilityMessage(slots: AvailabilitySlot[]): string {
   const grouped = groupByDate(slots);
-  const lines = ["【板橋区 空き検知】小豆沢野球場に空きがあります"];
+  const lines = ["【板橋区 空き検知】対象施設に空きがあります"];
 
   for (const [date, dateSlots] of grouped) {
     const first = dateSlots[0];
     lines.push("");
-    lines.push(`${date}(${first?.weekday ?? ""}) 小豆沢野球場`);
+    lines.push(`${date}(${first?.weekday ?? ""})`);
     for (const slot of dateSlots.sort((left, right) =>
       `${left.startTime}${left.facilityName}`.localeCompare(`${right.startTime}${right.facilityName}`),
     )) {

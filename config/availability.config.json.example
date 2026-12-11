@@ -26,6 +26,7 @@
   },
   "itabashi": {
     "extraSearchDates": [],
+    "facilityByDate": {},
     "enabled": true,
     "baseUrl": "https://www.itabashi-shisetsu-yoyaku.jp/eshisetsu/menu/Welcome.cgi",
     "facilityTypeLabel": "野球場",

@@ -147,16 +147,31 @@ async function runItabashi(options: {
   const targets = baseTargets.filter((target) => !excludedYmds.has(target.ymd));
 
   if (excludedTargetYmds.length > 0) {
-    console.log(`板橋区 小豆沢野球場 自チーム関与日のため通知対象外: ${excludedTargetYmds.join(", ")}`);
+    console.log(`板橋区 自チーム関与日のため通知対象外: ${excludedTargetYmds.join(", ")}`);
   }
   if (targets.length === 0) {
-    console.log("板橋区 小豆沢野球場の検索対象日がありません。");
+    console.log("板橋区の検索対象日がありません。");
     return;
   }
 
-  console.log(`板橋区 小豆沢野球場 検索対象: ${targets.map((target) => target.isoDate).join(", ")}`);
   const state = await options.store.get();
-  const slots = await new ItabashiAvailabilityClient(options.config.itabashi).search(targets);
+  const itabashi = options.config.itabashi;
+  const targetsByFacility = new Map<string, typeof targets>();
+  for (const target of targets) {
+    const facility = itabashi.facilityByDate?.[target.isoDate] ?? itabashi.facilityName;
+    const dates = targetsByFacility.get(facility) ?? [];
+    dates.push(target);
+    targetsByFacility.set(facility, dates);
+  }
+  const slots = [];
+  const errors = [];
+  for (const [facilityName, dates] of targetsByFacility) {
+    try {
+      slots.push(...await new ItabashiAvailabilityClient({ ...itabashi, facilityName }).search(dates));
+    } catch (error) {
+      errors.push(error);
+    }
+  }
   const newSlots = findNewItems(slots, state);
   let notifiedNewSlots = newSlots;
 
@@ -166,13 +181,13 @@ async function runItabashi(options: {
       config: options.config,
       message: buildItabashiAvailabilityMessage(newSlots),
       itemCount: newSlots.length,
-      label: "板橋区 小豆沢野球場",
+      label: "板橋区",
     });
     if (!sent) {
       notifiedNewSlots = [];
     }
   } else {
-    console.log(`板橋区 小豆沢野球場の新規通知対象はありません。検出空き: ${slots.length}件`);
+    console.log(`板橋区の新規通知対象はありません。検出空き: ${slots.length}件`);
   }
 
   await saveDetectedItems({
@@ -182,6 +197,7 @@ async function runItabashi(options: {
     runAt: options.runAt,
     minYmdToKeep: options.minYmdToKeep,
   });
+  if (errors.length) throw new AggregateError(errors, "板橋区の一部施設で検索に失敗しました");
 }
 
 async function runSkytreeLeague(options: {
@@ -311,7 +327,7 @@ async function runOnce(projectRoot: string): Promise<void> {
     });
   } catch (error) {
     errors.push(error);
-    console.error(`板橋区 小豆沢野球場検索に失敗しました: ${String(error)}`);
+    console.error(`板橋区の検索に失敗しました: ${String(error)}`);
   }
 
   if (errors.length > 0) {

@@ -41,6 +41,7 @@ describe("loadConfig", () => {
       },
       itabashi: {
         enabled: false,
+        facilityByDate: { "2026-12-12": "城北野球場" },
         excludeStartingAtOrAfter: "9:00",
         bookingReleaseHour: 8,
       },
@@ -63,6 +64,8 @@ describe("loadConfig", () => {
       },
     ]);
     expect(config.itabashi.enabled).toBe(false);
+    expect(config.itabashi.facilityByDate).toEqual({ "2026-12-12": "城北野球場" });
+    expect(config.itabashi.facilityName).toBe("小豆沢野球場");
     expect(config.itabashi.excludeStartingAtOrAfter).toBe("09:00");
     expect(config.itabashi.bookingReleaseHour).toBe(8);
     expect(config.skytreeLeague.excludeStartingAtOrAfter).toBeNull();

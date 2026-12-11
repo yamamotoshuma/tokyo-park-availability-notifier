@@ -258,6 +258,11 @@ export async function loadConfig(projectRoot: string): Promise<AppConfig> {
     itabashi: {
       enabled: readBoolean(itabashiRaw.enabled, DEFAULT_CONFIG.itabashi.enabled),
       extraSearchDates: readStringArray(itabashiRaw.extraSearchDates, []),
+      facilityByDate: Object.fromEntries(
+        Object.entries(asRecord(itabashiRaw.facilityByDate))
+          .filter((entry): entry is [string, string] => typeof entry[1] === "string" && entry[1].trim() !== "")
+          .map(([date, name]) => [date, name.trim()]),
+      ),
       baseUrl: readString(itabashiRaw.baseUrl, DEFAULT_CONFIG.itabashi.baseUrl),
       facilityTypeLabel: readString(itabashiRaw.facilityTypeLabel, DEFAULT_CONFIG.itabashi.facilityTypeLabel),
       facilityGroupLabel: readString(itabashiRaw.facilityGroupLabel, DEFAULT_CONFIG.itabashi.facilityGroupLabel),

@@ -68,7 +68,7 @@ export function calendarSnapshotsToSlots(options: {
         date: options.target.isoDate,
         ymd: options.target.ymd,
         weekday: WEEKDAYS[new Date(`${options.target.isoDate}T12:00:00+09:00`).getDay()] ?? "",
-        parkName: "板橋区 小豆沢野球場",
+        parkName: `板橋区 ${options.config.facilityName}`,
         facilityName,
         purposeLabel: options.config.purposeLabel,
         startTime: time.startTime,
@@ -194,7 +194,7 @@ export class ItabashiAvailabilityClient {
 
       const allSlots: AvailabilitySlot[] = [];
       for (const target of targets) {
-        console.log(`板橋区 小豆沢野球場 検索: ${target.isoDate}`);
+        console.log(`板橋区 ${this.config.facilityName} 検索: ${target.isoDate}`);
         await displayTargetWeek(page, target, this.config);
         const detectedAt = new Date().toISOString();
         allSlots.push(
