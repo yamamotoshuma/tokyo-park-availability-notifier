@@ -2,6 +2,17 @@ import type { TargetDate } from "./types.js";
 
 const SATURDAY = 6;
 
+export function addExtraSearchDates(targets: TargetDate[], extraDates: string[], today: string): TargetDate[] {
+  const byDate = new Map(targets.map((target) => [target.isoDate, target]));
+  for (const isoDate of extraDates) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate) || isoDate < today || byDate.has(isoDate)) continue;
+    const date = new Date(`${isoDate}T12:00:00`);
+    if (formatIsoDate(date) !== isoDate) continue;
+    byDate.set(isoDate, createTargetDate(date, Math.ceil(date.getDate() / 7)));
+  }
+  return [...byDate.values()].sort((left, right) => left.ymd.localeCompare(right.ymd));
+}
+
 function pad2(value: number): string {
   return String(value).padStart(2, "0");
 }

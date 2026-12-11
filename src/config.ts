@@ -27,6 +27,7 @@ const DEFAULT_CONFIG: AppConfig = {
       "石神井公園Ｂ",
       "大泉中央公園",
     ],
+    extraSearchDates: [],
     dateSpecificParkSearches: [],
     headless: true,
     navigationTimeoutMs: 45_000,
@@ -247,6 +248,7 @@ export async function loadConfig(projectRoot: string): Promise<AppConfig> {
         tokyoParksRaw.dateSpecificParkSearches,
         DEFAULT_CONFIG.tokyoParks.dateSpecificParkSearches,
       ),
+      extraSearchDates: readStringArray(tokyoParksRaw.extraSearchDates, DEFAULT_CONFIG.tokyoParks.extraSearchDates),
       headless: readBoolean(tokyoParksRaw.headless, DEFAULT_CONFIG.tokyoParks.headless),
       navigationTimeoutMs: readNumber(tokyoParksRaw.navigationTimeoutMs, DEFAULT_CONFIG.tokyoParks.navigationTimeoutMs),
       settleMs: readNumber(tokyoParksRaw.settleMs, DEFAULT_CONFIG.tokyoParks.settleMs),
@@ -350,21 +352,31 @@ function assertString(value: unknown, field: string): string {
   return value.trim();
 }
 
-export async function loadDiscordSecrets(projectRoot: string): Promise<DiscordNotificationSecrets | null> {
+export async function loadDiscordSecrets(
+  projectRoot: string,
+  destination: "discord" | "discordTokyoParks" = "discord",
+): Promise<DiscordNotificationSecrets | null> {
   const raw = await readJsonIfExists(join(projectRoot, "secrets", "notifications.local.json"));
   if (!raw) {
     return null;
   }
 
   const notifications = asRecord(raw.notifications ?? raw);
-  const discord = asRecord(notifications.discord ?? raw.discord);
+  const discord = asRecord(notifications[destination] ?? raw[destination]);
   if (!("webhookUrl" in discord)) {
     return null;
   }
 
-  const webhookUrl = assertString(discord.webhookUrl, "discord.webhookUrl");
+  const webhookUrl = assertString(discord.webhookUrl, `${destination}.webhookUrl`);
   if (webhookUrl === "SET_LOCALLY") {
     return null;
+  }
+
+  if (destination === "discordTokyoParks") {
+    const shared = asRecord(notifications.discord ?? raw.discord);
+    if (webhookUrl === readString(shared.webhookUrl, "")) {
+      throw new ConfigError("The Tokyo parks webhook must differ from the shared webhook");
+    }
   }
 
   return {

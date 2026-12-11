@@ -11,22 +11,23 @@ function groupByDate(slots: AvailabilitySlot[]): Map<string, AvailabilitySlot[]>
   return grouped;
 }
 
-export function buildAvailabilityMessage(slots: AvailabilitySlot[]): string {
+export function buildAvailabilityMessage(slots: AvailabilitySlot[], bookingUrl: string): string {
   const grouped = groupByDate(slots);
   const lines = ["【都立公園 空き検知】対象公園に空きがあります"];
 
   for (const [date, dateSlots] of grouped) {
     const first = dateSlots[0];
     lines.push("");
-    lines.push(`${date}(${first?.weekday ?? ""}) ${first?.parkName ?? "浮間公園"} ${first?.facilityName ?? ""}`);
+    lines.push(`${date}(${first?.weekday ?? ""})`);
     for (const slot of dateSlots.sort((left, right) => left.startTime.localeCompare(right.startTime))) {
       const count = slot.availableCount === null ? "" : ` / 空き ${slot.availableCount}`;
-      lines.push(`- ${slot.startTime}-${slot.endTime}${count}`);
+      lines.push(`- ${slot.startTime}-${slot.endTime} ${slot.parkName} ${slot.facilityName}${count}`);
     }
   }
 
   lines.push("");
   lines.push("予約する場合は都立公園スポーツレクリエーション予約システムから手動で確認してください。");
+  lines.push(bookingUrl);
   return lines.join("\n");
 }
 

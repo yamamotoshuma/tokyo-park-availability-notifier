@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { loadConfig, loadDiscordSecrets, loadSkytreeLeagueSecrets } from "./config.js";
-import { buildTargetDates, formatYmd } from "./dateTargets.js";
+import { addExtraSearchDates, buildTargetDates, formatIsoDate, formatYmd } from "./dateTargets.js";
 import { DiscordNotifier } from "./discordNotifier.js";
 import { ItabashiAvailabilityClient } from "./itabashiAvailabilityClient.js";
 import { buildItabashiTargetDates } from "./itabashiDateTargets.js";
@@ -30,6 +30,7 @@ async function sendNotification(options: {
   message: string;
   itemCount: number;
   label: string;
+  destination?: "discordTokyoParks";
 }): Promise<boolean> {
   if (options.config.notifications.dryRun) {
     console.log("[dry-run] 通知は送信しません。");
@@ -37,17 +38,17 @@ async function sendNotification(options: {
     return false;
   }
 
-  const discordSecrets = await loadDiscordSecrets(options.projectRoot);
+  const discordSecrets = await loadDiscordSecrets(options.projectRoot, options.destination);
   if (discordSecrets) {
     try {
       await new DiscordNotifier(discordSecrets).send(options.message);
       console.log(`Discord通知を送信しました: ${options.label} ${options.itemCount}件`);
       return true;
-    } catch (error) {
-      console.error(`Discord通知に失敗しました: ${error instanceof Error ? error.message : String(error)}`);
+    } catch {
+      console.error(`Discord通知に失敗しました: ${options.label}`);
     }
   } else {
-    console.warn("Discord通知設定がないため、Discord通知は送信しません。");
+    console.warn(`Discord通知設定がないため送信しません: ${options.label}`);
   }
 
   console.log(options.message);
@@ -74,12 +75,13 @@ async function runTokyoParks(options: {
   excludedYmds: string[];
 }): Promise<void> {
   const excludedYmds = new Set(options.excludedYmds);
-  const baseTargets = buildTargetDates({
+  const regularTargets = buildTargetDates({
     referenceDate: options.now,
     occurrences: options.config.tokyoParks.targetSaturdayOccurrences,
     includeNextMonthFromDay: options.config.tokyoParks.includeNextMonthFromDay,
     includePastDates: options.config.tokyoParks.includePastDates,
   });
+  const baseTargets = addExtraSearchDates(regularTargets, options.config.tokyoParks.extraSearchDates, formatIsoDate(options.now));
   const excludedTargetYmds = baseTargets.filter((target) => excludedYmds.has(target.ymd)).map((target) => target.ymd);
   const targets = baseTargets.filter((target) => !excludedYmds.has(target.ymd));
 
@@ -100,13 +102,14 @@ async function runTokyoParks(options: {
   let notifiedNewSlots = newSlots;
 
   if (newSlots.length > 0) {
-    const message = buildAvailabilityMessage(newSlots);
+    const message = buildAvailabilityMessage(newSlots, options.config.tokyoParks.baseUrl);
     const sent = await sendNotification({
       projectRoot: options.projectRoot,
       config: options.config,
       message,
       itemCount: newSlots.length,
       label: "都立公園",
+      destination: "discordTokyoParks",
     });
     if (!sent) {
       notifiedNewSlots = [];
@@ -317,6 +320,16 @@ async function runOnce(projectRoot: string): Promise<void> {
 
 async function main(): Promise<void> {
   const projectRoot = resolve(process.cwd());
+  const searchArg = process.argv.find((arg) => arg.startsWith("--tokyo-parks-search="));
+  if (searchArg !== undefined) {
+    const config = await loadConfig(projectRoot);
+    const searchDate = searchArg.slice("--tokyo-parks-search=".length);
+    const targets = addExtraSearchDates([], [searchDate], formatIsoDate(new Date()));
+    if (targets.length !== 1) throw new Error("Specify a valid current or future date (YYYY-MM-DD)");
+    const slots = await new TokyoParksAvailabilityClient(config.tokyoParks).search(targets);
+    console.log(slots.length ? buildAvailabilityMessage(slots, config.tokyoParks.baseUrl) : `${searchDate}: 空きなし`);
+    return;
+  }
   if (!isWatchMode()) {
     await runOnce(projectRoot);
     return;

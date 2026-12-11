@@ -75,6 +75,17 @@ describe("loadConfig", () => {
 });
 
 describe("loadDiscordSecrets", () => {
+  it("routes Tokyo parks to a dedicated webhook and never falls back to the shared one", async () => {
+    const shared = { webhookUrl: "https://discord.com/api/webhooks/shared" };
+    const personal = { webhookUrl: "https://discord.com/api/webhooks/personal" };
+    const sharedOnly = await writeNotificationsSecrets({ discord: shared });
+    await expect(loadDiscordSecrets(sharedOnly, "discordTokyoParks")).resolves.toBeNull();
+    const both = await writeNotificationsSecrets({ discord: shared, discordTokyoParks: personal });
+    await expect(loadDiscordSecrets(both, "discordTokyoParks")).resolves.toEqual(personal);
+    await expect(loadDiscordSecrets(both)).resolves.toEqual(shared);
+    const same = await writeNotificationsSecrets({ discord: shared, discordTokyoParks: shared });
+    await expect(loadDiscordSecrets(same, "discordTokyoParks")).rejects.toThrow("must differ");
+  });
   it("loads a configured Discord webhook", async () => {
     const root = await writeNotificationsSecrets({
       discord: {
