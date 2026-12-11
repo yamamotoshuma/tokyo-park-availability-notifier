@@ -7,7 +7,7 @@ import { ItabashiAvailabilityClient } from "./itabashiAvailabilityClient.js";
 import { buildItabashiTargetDates } from "./itabashiDateTargets.js";
 import { buildAvailabilityMessage, buildItabashiAvailabilityMessage, buildSkytreeLeagueMessage } from "./message.js";
 import { findNewItems, NotifiedStore } from "./notifiedStore.js";
-import { groupTokyoParksNotifications } from "./notificationRouting.js";
+import { groupParkNotifications } from "./notificationRouting.js";
 import { SkytreeLeagueClient } from "./skytreeLeagueClient.js";
 import { TokyoParksAvailabilityClient } from "./tokyoParksAvailabilityClient.js";
 import type { AppConfig, NotifiableItem } from "./types.js";
@@ -102,7 +102,9 @@ async function runTokyoParks(options: {
   const newSlots = findNewItems(slots, state);
   const notifiedNewSlots: typeof newSlots = [];
 
-  for (const [destination, items] of groupTokyoParksNotifications(newSlots, options.config.tokyoParks.privateNotificationDates)) {
+  for (const [destination, items] of groupParkNotifications(
+    newSlots, options.config.tokyoParks.privateNotificationDates, options.config.notifications.privateParkLatestEndTime,
+  )) {
     const sent = await sendNotification({
       projectRoot: options.projectRoot,
       config: options.config,
@@ -156,37 +158,45 @@ async function runItabashi(options: {
 
   const state = await options.store.get();
   const itabashi = options.config.itabashi;
-  const targetsByFacility = new Map<string, typeof targets>();
+  const targetsByFacility = new Map<string, { facilityName: string; facilityGroupLabel: string; dates: typeof targets }>();
   for (const target of targets) {
-    const facility = itabashi.facilityByDate?.[target.isoDate] ?? itabashi.facilityName;
-    const dates = targetsByFacility.get(facility) ?? [];
-    dates.push(target);
-    targetsByFacility.set(facility, dates);
+    const facilities = [{
+      facilityName: itabashi.facilityByDate?.[target.isoDate] ?? itabashi.facilityName,
+      facilityGroupLabel: itabashi.facilityGroupLabel,
+    }, ...(itabashi.additionalFacilitiesByDate?.[target.isoDate] ?? [])];
+    for (const facility of facilities) {
+      const key = JSON.stringify([facility.facilityGroupLabel, facility.facilityName]);
+      const entry = targetsByFacility.get(key) ?? { ...facility, dates: [] };
+      if (!entry.dates.includes(target)) entry.dates.push(target);
+      targetsByFacility.set(key, entry);
+    }
   }
   const slots = [];
   const errors = [];
-  for (const [facilityName, dates] of targetsByFacility) {
+  for (const { facilityName, facilityGroupLabel, dates } of targetsByFacility.values()) {
     try {
-      slots.push(...await new ItabashiAvailabilityClient({ ...itabashi, facilityName }).search(dates));
+      slots.push(...await new ItabashiAvailabilityClient({ ...itabashi, facilityName, facilityGroupLabel }).search(dates));
     } catch (error) {
       errors.push(error);
     }
   }
   const newSlots = findNewItems(slots, state);
-  let notifiedNewSlots = newSlots;
+  const notifiedNewSlots: typeof newSlots = [];
 
-  if (newSlots.length > 0) {
+  for (const [destination, items] of groupParkNotifications(
+    newSlots, options.config.tokyoParks.privateNotificationDates, options.config.notifications.privateParkLatestEndTime,
+  )) {
     const sent = await sendNotification({
       projectRoot: options.projectRoot,
       config: options.config,
-      message: buildItabashiAvailabilityMessage(newSlots),
-      itemCount: newSlots.length,
+      message: buildItabashiAvailabilityMessage(items),
+      itemCount: items.length,
       label: "板橋区",
+      destination,
     });
-    if (!sent) {
-      notifiedNewSlots = [];
-    }
-  } else {
+    if (sent) notifiedNewSlots.push(...items);
+  }
+  if (newSlots.length === 0) {
     console.log(`板橋区の新規通知対象はありません。検出空き: ${slots.length}件`);
   }
 

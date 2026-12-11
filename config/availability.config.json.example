@@ -27,6 +27,7 @@
   "itabashi": {
     "extraSearchDates": [],
     "facilityByDate": {},
+    "additionalFacilitiesByDate": {},
     "enabled": true,
     "baseUrl": "https://www.itabashi-shisetsu-yoyaku.jp/eshisetsu/menu/Welcome.cgi",
     "facilityTypeLabel": "野球場",
@@ -79,6 +80,7 @@
     "notifiedPath": "data/notified.json"
   },
   "notifications": {
-    "dryRun": false
+    "dryRun": false,
+    "privateParkLatestEndTime": null
   }
 }

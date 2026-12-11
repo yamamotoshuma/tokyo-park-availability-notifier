@@ -263,6 +263,16 @@ export async function loadConfig(projectRoot: string): Promise<AppConfig> {
           .filter((entry): entry is [string, string] => typeof entry[1] === "string" && entry[1].trim() !== "")
           .map(([date, name]) => [date, name.trim()]),
       ),
+      additionalFacilitiesByDate: Object.fromEntries(
+        Object.entries(asRecord(itabashiRaw.additionalFacilitiesByDate)).map(([date, value]) => [
+          date,
+          (Array.isArray(value) ? value : []).map(asRecord).flatMap((entry) => {
+            const facilityName = readString(entry.facilityName, "");
+            const facilityGroupLabel = readString(entry.facilityGroupLabel, "");
+            return facilityName && facilityGroupLabel ? [{ facilityName, facilityGroupLabel }] : [];
+          }),
+        ]),
+      ),
       baseUrl: readString(itabashiRaw.baseUrl, DEFAULT_CONFIG.itabashi.baseUrl),
       facilityTypeLabel: readString(itabashiRaw.facilityTypeLabel, DEFAULT_CONFIG.itabashi.facilityTypeLabel),
       facilityGroupLabel: readString(itabashiRaw.facilityGroupLabel, DEFAULT_CONFIG.itabashi.facilityGroupLabel),
@@ -349,6 +359,7 @@ export async function loadConfig(projectRoot: string): Promise<AppConfig> {
     },
     notifications: {
       dryRun: readBoolean(notificationsRaw.dryRun, DEFAULT_CONFIG.notifications.dryRun),
+      privateParkLatestEndTime: readNullableTime(notificationsRaw.privateParkLatestEndTime, null),
     },
   };
 }

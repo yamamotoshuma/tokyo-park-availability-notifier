@@ -27,6 +27,7 @@ export interface ItabashiConfig {
   enabled: boolean;
   extraSearchDates?: string[];
   facilityByDate?: Record<string, string>;
+  additionalFacilitiesByDate?: Record<string, Array<{ facilityName: string; facilityGroupLabel: string }>>;
   baseUrl: string;
   facilityTypeLabel: string;
   facilityGroupLabel: string;
@@ -73,6 +74,7 @@ export interface StorageConfig {
 
 export interface NotificationConfig {
   dryRun: boolean;
+  privateParkLatestEndTime?: string | null;
 }
 
 export interface AppConfig {
