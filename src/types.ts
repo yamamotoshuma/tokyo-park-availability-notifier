@@ -16,6 +16,7 @@ export interface TokyoParksConfig {
   excludeStartingAtOrAfter: string | null;
   additionalParkNames: string[];
   extraSearchDates: string[];
+  privateNotificationDates: string[];
   dateSpecificParkSearches: TokyoParksDateSpecificParkSearch[];
   headless: boolean;
   navigationTimeoutMs: number;

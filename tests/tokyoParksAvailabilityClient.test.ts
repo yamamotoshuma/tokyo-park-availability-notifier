@@ -14,6 +14,8 @@ const baseConfig: TokyoParksConfig = {
   includePastDates: false,
   excludeStartingAtOrAfter: "19:00",
   additionalParkNames: ["城北中央公園", "赤塚公園"],
+  extraSearchDates: [],
+  privateNotificationDates: [],
   dateSpecificParkSearches: [
     {
       isoDate: "2026-07-18",

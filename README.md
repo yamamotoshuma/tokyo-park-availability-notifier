@@ -53,7 +53,7 @@ cp secrets/notifications.local.json.example secrets/notifications.local.json
 ```
 
 `secrets/notifications.local.json` に Discord webhook URL とスカイツリーグの認証情報を設定します。
-都立公園は `discordTokyoParks.webhookUrl` の専用チャンネルにのみ送信します。未設定なら送信せず、共有チャンネルへの代替送信もしません。板橋区・試合募集は従来の `discord.webhookUrl` を使います。
+都立公園のうち `tokyoParks.privateNotificationDates` に `YYYY-MM-DD` で指定した日付の空きだけを `discordTokyoParks.webhookUrl` に送ります。未設定時に共有先への代替送信はしません。それ以外の空きと試合募集は従来の `discord.webhookUrl` を使います。
 
 通常の土曜以外も都立公園だけ定期検索したい場合は、`tokyoParks.extraSearchDates` に `YYYY-MM-DD` 形式の日付を追加します。過去日は無視します。
 通知や履歴更新なしで都立公園だけをその場で確認するには、ビルド後に `npm start -- --tokyo-parks-search=YYYY-MM-DD` を実行します。

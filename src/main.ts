@@ -7,6 +7,7 @@ import { ItabashiAvailabilityClient } from "./itabashiAvailabilityClient.js";
 import { buildItabashiTargetDates } from "./itabashiDateTargets.js";
 import { buildAvailabilityMessage, buildItabashiAvailabilityMessage, buildSkytreeLeagueMessage } from "./message.js";
 import { findNewItems, NotifiedStore } from "./notifiedStore.js";
+import { groupTokyoParksNotifications } from "./notificationRouting.js";
 import { SkytreeLeagueClient } from "./skytreeLeagueClient.js";
 import { TokyoParksAvailabilityClient } from "./tokyoParksAvailabilityClient.js";
 import type { AppConfig, NotifiableItem } from "./types.js";
@@ -30,7 +31,7 @@ async function sendNotification(options: {
   message: string;
   itemCount: number;
   label: string;
-  destination?: "discordTokyoParks";
+  destination?: "discord" | "discordTokyoParks";
 }): Promise<boolean> {
   if (options.config.notifications.dryRun) {
     console.log("[dry-run] 通知は送信しません。");
@@ -38,17 +39,17 @@ async function sendNotification(options: {
     return false;
   }
 
-  const discordSecrets = await loadDiscordSecrets(options.projectRoot, options.destination);
-  if (discordSecrets) {
-    try {
+  try {
+    const discordSecrets = await loadDiscordSecrets(options.projectRoot, options.destination);
+    if (discordSecrets) {
       await new DiscordNotifier(discordSecrets).send(options.message);
       console.log(`Discord通知を送信しました: ${options.label} ${options.itemCount}件`);
       return true;
-    } catch {
-      console.error(`Discord通知に失敗しました: ${options.label}`);
+    } else {
+      console.warn(`Discord通知設定がないため送信しません: ${options.label}`);
     }
-  } else {
-    console.warn(`Discord通知設定がないため送信しません: ${options.label}`);
+  } catch {
+    console.error(`Discord通知に失敗しました: ${options.label}`);
   }
 
   console.log(options.message);
@@ -99,22 +100,22 @@ async function runTokyoParks(options: {
   const client = new TokyoParksAvailabilityClient(options.config.tokyoParks);
   const slots = await client.search(targets);
   const newSlots = findNewItems(slots, state);
-  let notifiedNewSlots = newSlots;
+  const notifiedNewSlots: typeof newSlots = [];
 
-  if (newSlots.length > 0) {
-    const message = buildAvailabilityMessage(newSlots, options.config.tokyoParks.baseUrl);
+  for (const [destination, items] of groupTokyoParksNotifications(newSlots, options.config.tokyoParks.privateNotificationDates)) {
     const sent = await sendNotification({
       projectRoot: options.projectRoot,
       config: options.config,
-      message,
-      itemCount: newSlots.length,
+      message: buildAvailabilityMessage(items, options.config.tokyoParks.baseUrl),
+      itemCount: items.length,
       label: "都立公園",
-      destination: "discordTokyoParks",
+      destination,
     });
-    if (!sent) {
-      notifiedNewSlots = [];
+    if (sent) {
+      notifiedNewSlots.push(...items);
     }
-  } else {
+  }
+  if (newSlots.length === 0) {
     console.log(`都立公園の新規通知対象はありません。検出空き: ${slots.length}件`);
   }
 

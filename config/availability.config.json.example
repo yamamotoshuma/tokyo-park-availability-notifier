@@ -11,6 +11,7 @@
     "includePastDates": false,
     "excludeStartingAtOrAfter": "19:00",
     "extraSearchDates": [],
+    "privateNotificationDates": [],
     "additionalParkNames": [
       "城北中央公園",
       "赤塚公園",
