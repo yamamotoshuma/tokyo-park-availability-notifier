@@ -25,6 +25,7 @@ export interface TokyoParksConfig {
 
 export interface ItabashiConfig {
   enabled: boolean;
+  extraSearchDates?: string[];
   baseUrl: string;
   facilityTypeLabel: string;
   facilityGroupLabel: string;

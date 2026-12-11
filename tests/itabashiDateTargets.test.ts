@@ -22,6 +22,16 @@ const config: ItabashiConfig = {
 };
 
 describe("buildItabashiTargetDates", () => {
+  it("adds a one-off second Saturday but not expired or unreleased dates", () => {
+    const targets = buildItabashiTargetDates({
+      referenceDate: new Date("2026-12-11T13:00:00+09:00"),
+      config: { ...config, extraSearchDates: ["2026-12-12", "2026-12-19", "2026-12-10", "2027-03-13"] },
+    }).map((target) => target.isoDate);
+    expect(targets.filter((date) => date === "2026-12-12")).toHaveLength(1);
+    expect(targets.filter((date) => date === "2026-12-19")).toHaveLength(1);
+    expect(targets).not.toContain("2026-12-10");
+    expect(targets).not.toContain("2027-03-13");
+  });
   it("does not include the month two months ahead before the fifth at 09:00 JST", () => {
     const targets = buildItabashiTargetDates({
       referenceDate: new Date("2026-11-05T08:59:59+09:00"),

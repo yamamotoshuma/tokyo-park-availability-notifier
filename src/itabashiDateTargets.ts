@@ -1,4 +1,4 @@
-import { getNthWeekdayOfMonth } from "./dateTargets.js";
+import { addExtraSearchDates, getNthWeekdayOfMonth } from "./dateTargets.js";
 import type { ItabashiConfig, TargetDate } from "./types.js";
 
 const SATURDAY = 6;
@@ -87,7 +87,11 @@ export function buildItabashiTargetDates(options: {
     }
   }
 
-  return targets.sort((left, right) => left.ymd.localeCompare(right.ymd));
+  const todayIso = `${jst.year}-${pad2(jst.month)}-${pad2(jst.day)}`;
+  const extra = addExtraSearchDates([], options.config.extraSearchDates ?? [], todayIso).filter(
+    (target) => now >= releaseAtForMonth(target.year, target.month, options.config),
+  );
+  return addExtraSearchDates(targets, extra.map((target) => target.isoDate), todayIso);
 }
 
 export const __privateForTests = { releaseAtForMonth };
